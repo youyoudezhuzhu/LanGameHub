@@ -60,6 +60,7 @@ LAN_HUB=1 HOST=0.0.0.0 PORT=8787 STATIC_DIR="$PWD/apps/web/dist" node apps/serve
 
 ## 文档
 
+- [**交接文档**（这轮做了什么、怎么验证、待办）](docs/交接文档.md)
 - [研发阶段、上游差异与接入边界](docs/调研与实施边界.md)
 - [Android、网页和联机架构](docs/架构.md)
 - [内置大厅与固定签名（WebView 常驻前台、覆盖安装）](docs/内置大厅与签名.md)

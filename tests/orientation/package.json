@@ -1,0 +1,15 @@
+{
+  "name": "@hub/orientation-tests",
+  "private": true,
+  "type": "module",
+  "description": "LAN Game Hub 横竖屏与内置窗口的 Playwright 验收脚本",
+  "scripts": {
+    "audit": "node orientation-audit.mjs",
+    "lobby": "node lobby-audit.mjs",
+    "regression": "node full-regression.mjs",
+    "smoke": "node smoke-prod.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.1"
+  }
+}

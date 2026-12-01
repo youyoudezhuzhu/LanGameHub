@@ -8,3 +8,7 @@ local.properties
 *.apk
 .npm-cache/
 .work/
+.shots/
+tests/orientation/node_modules/
+tests/orientation/package-lock.json
+.pw-browsers/

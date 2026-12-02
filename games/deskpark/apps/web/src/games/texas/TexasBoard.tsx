@@ -280,8 +280,13 @@ export default function TexasBoard({ ctl }: { ctl: Ctl }) {
                   className="tx__bet"
                   style={
                     narrow
-                      ? // 竖排座位：筹码沿牌桌内侧摆，位置固定不随角度飞出
-                        { left: `calc(${x}% ${anchor === 'left' ? '+' : '-'} 34px)`, top: `${y}%` }
+                      ? // 竖排座位：胶囊从边缘向内延伸的宽度不定（昵称长短），
+                        // 筹码放到座位正下方（朝牌桌内侧），与胶囊在纵向错开
+                        {
+                          left:
+                            anchor === 'mid' ? '50%' : `calc(${x}% ${anchor === 'left' ? '+' : '-'} 34px)`,
+                          top: `calc(${y}% + 42px)`,
+                        }
                       : compact && y !== y0
                         ? // 矮屏上顶部座位已下移，筹码放到座位左侧，避免压住底池
                           { left: `calc(${x}% - 104px)`, top: `calc(${y}% + 8px)` }

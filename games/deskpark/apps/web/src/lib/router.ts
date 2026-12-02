@@ -44,8 +44,18 @@ export function navigate(path: string, replace = false): void {
   }
 }
 
+/** 主机在内置 WebView 里打开时 origin 是 127.0.0.1，邀请链接会指向对方自己的手机——
+ *  用 /api/status 报的局域网地址拼一个对外的 origin */
+let lanOrigin: string | null = null;
+
+export function setLanOrigin(origin: string | null): void {
+  lanOrigin = origin;
+}
+
 export function roomLink(code: string): string {
-  return `${location.origin}${location.pathname}#/room/${code}`;
+  const loopback = ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(location.hostname);
+  const origin = loopback && lanOrigin ? lanOrigin : location.origin;
+  return `${origin}${location.pathname}#/room/${code}`;
 }
 
 /** 发给好友的邀请文字：谁邀请你玩什么、房间号、还差几人，链接单独一行（方便聊天软件识别） */

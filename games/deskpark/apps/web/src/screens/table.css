@@ -476,9 +476,23 @@
     height: 52px;
     align-items: center;
     flex-wrap: nowrap;
+    /* 信息条全是展示性的 chip，即使和顶栏按钮重叠也不能拦截点击 */
+    pointer-events: none;
   }
   .top-info .chip {
     height: 24px;
     font-size: 11.5px;
+  }
+}
+
+/* 更窄的矮屏（如 667×375 这类真机）：居中的信息条会撞上顶栏右侧按钮，再缩一档 */
+@media (max-height: 500px) and (max-width: 780px) {
+  .top-info {
+    gap: 4px;
+  }
+  .top-info .chip {
+    height: 20px;
+    font-size: 10.5px;
+    padding: 0 7px;
   }
 }

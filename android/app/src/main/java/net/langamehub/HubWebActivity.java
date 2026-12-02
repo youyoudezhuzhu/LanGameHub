@@ -1,8 +1,8 @@
 package net.langamehub;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -70,6 +70,14 @@ public final class HubWebActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(background);
         setContentView(root);
+        // targetSdk 35（Android 15）强制 edge-to-edge：根容器不加 system bar 内边距的话，
+        // 网页、错误面板和「主机」按钮都会顶进状态栏/手势条下面（与 MainActivity 一致）
+        if (Build.VERSION.SDK_INT >= 35) root.setOnApplyWindowInsetsListener((view, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
 
         fullscreenContainer = new FrameLayout(this);
         root.addView(fullscreenContainer, new FrameLayout.LayoutParams(-1, -1));
@@ -115,8 +123,9 @@ public final class HubWebActivity extends Activity {
                 customViewCallback = callback;
                 fullscreenContainer.addView(customView, new FrameLayout.LayoutParams(-1, -1));
                 webView.setVisibility(View.GONE);
-                // 真全屏时藏掉原生按钮，避免压住游戏画面
+                // 真全屏时藏掉原生按钮，避免压住游戏画面；system bar 内边距也清掉
                 if (settingsButton != null) settingsButton.setVisibility(View.GONE);
+                root.setPadding(0, 0, 0, 0);
                 applyImmersive(true);
             }
 
@@ -128,7 +137,9 @@ public final class HubWebActivity extends Activity {
         addShellBridge();
         addErrorPanel();
 
-        webView.loadUrl(entryUrl());
+        // 进程恢复重建时先把历史栈还原回来，省一次整页重载
+        if (state != null) webView.restoreState(state);
+        if (webView.getUrl() == null) webView.loadUrl(entryUrl());
     }
 
     private void applySettings(WebSettings settings) {
@@ -154,19 +165,23 @@ public final class HubWebActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
     }
 
-    /** 只放行本机地址；外部链接不接管，直接忽略并提示 */
+    /** 只放行本机地址；外部链接、data:/intent: 等一律拦下（初始 loadUrl 不经过这里） */
     private boolean blockExternal(Uri uri) {
         if (uri == null) return false;
         String scheme = uri.getScheme();
-        if (scheme != null && scheme.startsWith("http")) {
+        if (scheme == null) return true;
+        if (scheme.startsWith("http")) {
             String host = uri.getHost();
-            boolean local = "127.0.0.1".equals(host) || "localhost".equals(host);
+            // 带 userinfo 的写法（http://x@127.0.0.1/）不同解析器的 host 口径可能不同，直接拒
+            boolean local = ("127.0.0.1".equals(host) || "localhost".equals(host))
+                    && uri.getUserInfo() == null;
             if (!local) {
                 toast("内置窗口只打开本机服务，外部链接请用浏览器打开");
                 return true;
             }
+            return false;
         }
-        return false;
+        return true;
     }
 
     /**
@@ -202,6 +217,7 @@ public final class HubWebActivity extends Activity {
         root.addView(settingsButton, params);
 
         webView.addJavascriptInterface(new ShellBridge(), "HubShell");
+        webView.addJavascriptInterface(new NativeBridge(), "hubBridge");
     }
 
     /** 页面通过它告诉原生层当前在哪个界面，决定「主机」按钮要不要显示 */
@@ -218,11 +234,30 @@ public final class HubWebActivity extends Activity {
         }
     }
 
+    /** 网页 fullscreen.ts 的方向锁兜底：Android WebView 没有 screen.orientation.lock */
+    private final class NativeBridge {
+        @android.webkit.JavascriptInterface
+        public void lockOrientation(final String mode) {
+            runOnUiThread(() -> {
+                if ("landscape".equals(mode)) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                } else if ("portrait".equals(mode)) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+                } else {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                }
+            });
+        }
+    }
+
     /** 注入一小段脚本：路由变化时通知原生层 */
     private static final String ROUTE_SCRIPT =
             "(function(){var r='HubShell';if(!window[r])return;" +
+            "if(window.__hubRoutePushed)return;" +
             "function push(){try{window[r].setRoute(location.hash||'#/');}catch(e){}}" +
             "push();window.addEventListener('hashchange',push);" +
+            "history.replaceState=(function(ps){return function(){ps.apply(this,arguments);push();};}" +
+            ")(history.replaceState);" +
             "window.__hubRoutePushed=true;})();";
 
     private void addErrorPanel() {
@@ -321,6 +356,9 @@ public final class HubWebActivity extends Activity {
         }
         webView.setVisibility(View.VISIBLE);
         applyImmersive(false);
+        // 方向锁是全屏期间的临时状态，退出后交还系统旋转；system bar 内边距也恢复
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        root.requestApplyInsets();
         // 全屏退出后按当前路由决定「主机」按钮要不要出来
         webView.evaluateJavascript(ROUTE_SCRIPT, null);
     }
@@ -356,9 +394,10 @@ public final class HubWebActivity extends Activity {
         returnToSettings();
     }
 
-    @SuppressLint("MissingSuperCall")
     @Override protected void onSaveInstanceState(Bundle state) {
-        // WebView 会自己恢复；不调 super 以免丢 View 层级
+        super.onSaveInstanceState(state);
+        // 存下 WebView 的历史栈，进程恢复重建时 restoreState 能少一次整页重载
+        if (webView != null) webView.saveState(state);
     }
 
     @Override protected void onPause() {
@@ -370,12 +409,35 @@ public final class HubWebActivity extends Activity {
         super.onResume();
         if (webView != null) webView.onResume();
         if (customView != null) applyImmersive(true);
+        reloadIfStale();
     }
 
-    /** 服务比页面先启动的场景：回到前台时如果页面是错误页，自动重试一次 */
+    /** 回到前台：主题可能被改过，端口也可能被改过，都要核对一遍 */
     @Override protected void onRestart() {
         super.onRestart();
-        if (errorPanel != null && errorPanel.getVisibility() == View.VISIBLE) {
+        background = getSharedPreferences("hub", MODE_PRIVATE).getBoolean("light", false)
+                ? 0xffeff2f8 : 0xff10141e;
+        root.setBackgroundColor(background);
+        if (errorPanel != null) errorPanel.setBackgroundColor(background);
+        reloadIfStale();
+    }
+
+    /**
+     * 错误页 → 重试；页面还活着但端口已经变了 → 也必须整页重载：
+     * 页面端 serverUrl 用的是 location.host，端口一改它只会永远重连死端口，
+     * UI 停在「重连中」，除了杀进程没有别的出路。
+     */
+    private void reloadIfStale() {
+        if (webView == null) return;
+        boolean errorShown = errorPanel != null && errorPanel.getVisibility() == View.VISIBLE;
+        String url = webView.getUrl();
+        int loaded = -1;
+        if (url != null) {
+            Uri u = Uri.parse(url);
+            String host = u.getHost();
+            if ("127.0.0.1".equals(host) || "localhost".equals(host)) loaded = u.getPort();
+        }
+        if (errorShown || (loaded != -1 && loaded != port())) {
             hideError();
             webView.loadUrl(entryUrl());
         }

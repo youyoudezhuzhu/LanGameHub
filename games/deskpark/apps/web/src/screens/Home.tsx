@@ -22,7 +22,7 @@ import { GAME_UIS } from '../games';
 import { clearSavedLocal, loadSavedLocal } from '../lib/controller';
 import { toggleFullscreen, useFullscreen } from '../lib/fullscreen';
 import { online, useOnline } from '../lib/online';
-import { navigate } from '../lib/router';
+import { navigate, setLanOrigin } from '../lib/router';
 import { profile } from '../lib/store';
 import { markFreshStart } from './LocalGame';
 import { SettingsSheet } from './SettingsSheet';
@@ -138,7 +138,11 @@ export function Home() {
     const update = () => {
       void fetch('/api/status', { signal: controller.signal })
         .then((response) => (response.ok ? response.json() : Promise.reject()))
-        .then((value) => setCounts(value))
+        .then((value) => {
+          setCounts(value);
+          // 主机自己的页面 origin 是 127.0.0.1，邀请链接要用服务端报的局域网地址
+          setLanOrigin(typeof value.lan === 'string' ? `http://${value.lan}:${location.port}` : null);
+        })
         .catch(() => {
           if (!controller.signal.aborted) setCounts(null);
         });

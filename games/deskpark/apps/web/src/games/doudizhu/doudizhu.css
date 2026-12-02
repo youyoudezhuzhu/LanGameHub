@@ -175,4 +175,15 @@
   .ddz__zone.is-right {
     top: 40%;
   }
+  /* 竖屏中列只有 ~240px，两家各打出一行 5 张牌会互相叠住：上下错开 */
+  .ddz__zone.is-left {
+    top: 26%;
+  }
+  .ddz__zone.is-right {
+    top: 52%;
+  }
+  /* 76px 侧栏装不下 9em（135px）的昵称胶囊，限宽截断 */
+  .ddz .seat__name {
+    max-width: 4.6em;
+  }
 }

@@ -2,6 +2,17 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { networkInterfaces } from 'node:os';
 
+/** 第一个非内部 IPv4 地址：主机在内置 WebView 里（origin 是 127.0.0.1）生成邀请链接时用。
+ *  多网卡时取第一个，可能与「局域网地址」设置里选中的不一致——那是原生层的展示，这里给个可用值即可。 */
+export function lanAddress(): string | null {
+  for (const entries of Object.values(networkInterfaces())) {
+    for (const item of entries ?? []) {
+      if (item.family === 'IPv4' && !item.internal) return item.address;
+    }
+  }
+  return null;
+}
+
 export function localPeer(req: IncomingMessage): boolean {
   const ip = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
   if (ip === '::1' || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))

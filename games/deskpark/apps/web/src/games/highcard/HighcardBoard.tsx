@@ -6,6 +6,7 @@ import { PlayingCard } from '../../components/PlayingCard';
 import { Avatar, Seat } from '../../components/Seat';
 import { Button, Sheet, toast } from '../../components/ui';
 import type { GameController } from '../../lib/controller';
+import { usePortrait } from '../../lib/media';
 import { useCompact, useSelection, useTurnCue } from '../shared/trick';
 import './highcard.css';
 
@@ -40,6 +41,8 @@ export default function HighcardBoard({ ctl }: { ctl: Ctl }) {
 
   // 圆桌座位：对手分布在左 → 上 → 右的半圈，自己在下方
   const compact = useCompact();
+  // 竖屏：椭圆横向半径收紧（43% 会探出 390px 视口），座位和出牌位都略内收
+  const portrait = usePortrait();
   const n = others.length;
   // 矮屏：出牌位排成一行，自己的在最右
   const slots = n + (spectator ? 0 : 1);
@@ -97,13 +100,16 @@ export default function HighcardBoard({ ctl }: { ctl: Ctl }) {
           const top = sin < -0.5;
           // 座位以脚底为锚点放在椭圆上；出牌位朝向桌子中心（矮屏上，上方座位的牌放在旁边）
           const seatPos = {
-            left: `${50 + 43 * cos}%`,
-            top: `${(compact ? 82 : 70) + (compact ? 30 : 38) * sin}%`,
+            left: `${50 + (portrait ? 30 : 43) * cos}%`,
+            top: `${(compact ? 82 : portrait ? 64 : 70) + (compact ? 30 : portrait ? 30 : 38) * sin}%`,
           };
           // 矮屏：对手的牌在桌子中间排成一行（顺序与座位一致），避免与座位重叠
           const cardPos = compact
             ? { left: `${rowX(i)}%`, top: '74%' }
-            : { left: `${50 + 23 * cos}%`, top: `${58 + 18 * sin}%` };
+            : {
+                left: `${50 + (portrait ? 18 : 23) * cos}%`,
+                top: `${(portrait ? 54 : 58) + (portrait ? 14 : 18) * sin}%`,
+              };
           return (
             <div key={s}>
               <div className={`hc__seat ${won ? 'is-won' : ''}`} style={seatPos}>

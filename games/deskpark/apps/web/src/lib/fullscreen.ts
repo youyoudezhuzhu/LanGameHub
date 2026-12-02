@@ -15,6 +15,14 @@ interface LockableOrientation extends ScreenOrientation {
   lock?: OrientationLock;
 }
 
+/** 内置 WebView（Android）里 screen.orientation.lock 未实现，原生层提供的兜底 */
+interface HubBridge {
+  lockOrientation?: (mode: 'any' | 'landscape' | 'portrait') => void;
+}
+function hubBridge(): HubBridge | null {
+  return (typeof window !== 'undefined' ? (window as unknown as { hubBridge?: HubBridge }).hubBridge : null) ?? null;
+}
+
 /** Safari 上的旧前缀 API（不受 TS DOM 类型覆盖） */
 interface LegacyDocument extends Document {
   webkitFullscreenElement?: Element | null;
@@ -67,17 +75,28 @@ export function fullscreenSupported(el?: HTMLElement | null): boolean {
   return Boolean(target.requestFullscreen ?? (target as LegacyElement).webkitRequestFullscreen);
 }
 
-/** 锁定屏幕方向；需要先进入全屏，失败时静默返回 false */
+/** 锁定屏幕方向；需要先进入全屏。浏览器 API 不可用/失败时尝试原生兜底 */
 export async function lockOrientation(mode: 'any' | 'landscape' | 'portrait'): Promise<boolean> {
   const orientation = (typeof screen !== 'undefined' ? screen.orientation : undefined) as
     LockableOrientation | undefined;
-  if (!orientation?.lock) return false;
-  try {
-    await orientation.lock(mode);
-    return true;
-  } catch {
-    return false;
+  if (orientation?.lock) {
+    try {
+      await orientation.lock(mode);
+      return true;
+    } catch {
+      /* 落到原生兜底 */
+    }
   }
+  const bridge = hubBridge();
+  if (bridge?.lockOrientation) {
+    try {
+      bridge.lockOrientation(mode);
+      return true;
+    } catch {
+      /* 原生层也不行就算了 */
+    }
+  }
+  return false;
 }
 
 /** 退出全屏（同时解除方向锁定） */
@@ -105,7 +124,12 @@ export async function enterFullscreen(
   const target = (el ??
     (typeof document === 'undefined' ? null : document.documentElement)) as LegacyElement | null;
   if (!target) return false;
-  if (fullscreenElement()) return true;
+  const current = fullscreenElement();
+  if (current) {
+    // 已经有元素在全屏：是目标自己就算成功；是别的元素（如先在大厅全屏又进牌桌）先退再进
+    if (current === target || current.contains(target)) return true;
+    await exitFullscreen();
+  }
   const request =
     target.requestFullscreen?.bind(target) ?? target.webkitRequestFullscreen?.bind(target);
   if (!request) return false;
@@ -114,7 +138,14 @@ export async function enterFullscreen(
   } catch {
     return false;
   }
-  if (orientation) await lockOrientation(orientation);
+  if (orientation) {
+    let locked = await lockOrientation(orientation);
+    if (!locked) {
+      // 部分 WebView/旧 Chrome 在 fullscreenchange 落定前会拒绝锁向，稍等重试一次
+      await new Promise((r) => setTimeout(r, 250));
+      locked = await lockOrientation(orientation);
+    }
+  }
   return fullscreenElement() !== null;
 }
 
@@ -122,10 +153,24 @@ export async function enterFullscreen(
  * 切换全屏，失败时提示玩家。
  * `orientation` 只在开始全屏时尝试锁定（棋牌类传 null 表示跟着手机转）。
  * 返回切换之后是否处于全屏。
+ * 连点两次只会发起一次请求（并发的 requestFullscreen 会被浏览器拒绝并弹误导性提示）。
  */
-export async function toggleFullscreen(
+let pendingToggle: Promise<boolean> | null = null;
+
+export function toggleFullscreen(
   el: HTMLElement | null,
   orientation: 'landscape' | 'portrait' | null = null,
+): Promise<boolean> {
+  if (pendingToggle) return pendingToggle;
+  pendingToggle = runToggle(el, orientation).finally(() => {
+    pendingToggle = null;
+  });
+  return pendingToggle;
+}
+
+async function runToggle(
+  el: HTMLElement | null,
+  orientation: 'landscape' | 'portrait' | null,
 ): Promise<boolean> {
   if (fullscreenElement()) {
     const ok = await exitFullscreen();

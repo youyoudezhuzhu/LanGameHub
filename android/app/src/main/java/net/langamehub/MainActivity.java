@@ -449,8 +449,12 @@ public final class MainActivity extends Activity {
     private void openLobby() {
         // 内置 WebView 打开大厅（不再跳外部浏览器）：
         // 页面一直在 App 前台，服务进程不会被系统回收，全屏与横竖屏也由原生层接管。
+        // REORDER_TO_FRONT：大厅已经在任务栈里（从设置返回过）就复用同一个实例——
+        // 否则会新建第二个大厅，旧实例的对局状态全丢，两个页面还抢同一个服务。
         try {
-            startActivity(new Intent(this, HubWebActivity.class));
+            Intent intent = new Intent(this, HubWebActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
         } catch (RuntimeException error) {
             toast("无法打开内置大厅：" + error.getMessage());
         }

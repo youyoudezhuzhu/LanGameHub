@@ -3,15 +3,26 @@ import { useSyncExternalStore } from 'react';
 const COMPACT_QUERY = '(max-height: 500px)';
 const PORTRAIT_QUERY = '(orientation: portrait)';
 
+/** 同一个 query 复用同一个 MediaQueryList，避免每次快照都新建对象 */
+const mediaLists = new Map<string, MediaQueryList>();
+function mediaOf(query: string): MediaQueryList {
+  let m = mediaLists.get(query);
+  if (!m) {
+    m = window.matchMedia(query);
+    mediaLists.set(query, m);
+  }
+  return m;
+}
+
 /** 订阅一个 media query 的变化 */
 function useMedia(query: string): boolean {
   return useSyncExternalStore(
     (cb) => {
-      const m = window.matchMedia(query);
+      const m = mediaOf(query);
       m.addEventListener('change', cb);
       return () => m.removeEventListener('change', cb);
     },
-    () => window.matchMedia(query).matches,
+    () => mediaOf(query).matches,
     () => false,
   );
 }
@@ -34,8 +45,16 @@ export function usePortrait(): boolean {
 }
 
 /** 视口尺寸（随旋转 / 缩放更新），需要精确像素时用它 */
+const EMPTY_VIEWPORT = { w: 0, h: 0 };
+let viewportSnap = EMPTY_VIEWPORT;
+function readViewport(): { w: number; h: number } {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (viewportSnap.w !== w || viewportSnap.h !== h) viewportSnap = { w, h };
+  return viewportSnap;
+}
+
 export function useViewport(): { w: number; h: number } {
-  const read = () => ({ w: window.innerWidth, h: window.innerHeight });
   return useSyncExternalStore(
     (cb) => {
       window.addEventListener('resize', cb);
@@ -45,8 +64,9 @@ export function useViewport(): { w: number; h: number } {
         window.removeEventListener('orientationchange', cb);
       };
     },
-    read,
-    () => ({ w: 0, h: 0 }),
+    // getSnapshot 必须返回稳定引用（Object.is 比较），否则会无限重渲染
+    readViewport,
+    () => EMPTY_VIEWPORT,
   );
 }
 

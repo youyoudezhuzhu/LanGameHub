@@ -82,3 +82,33 @@
     gap: 10px;
   }
 }
+
+/* ---------------- 竖屏手机 ----------------
+ * 「我」的座位与手牌上下堆叠，手牌独占整行；座位弧线半径由 TSX 收紧
+ * （43% 的左右座位会探出 390px 视口），昵称胶囊限宽。
+ */
+@media (orientation: portrait) {
+  .hc {
+    padding: 2px 8px 10px;
+  }
+  .hc__arena {
+    margin: 0 2px;
+  }
+  .hc__table {
+    inset: 18% 6% 4%;
+  }
+  .hc__dock {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hc__me {
+    padding-bottom: 0;
+  }
+  .hc__hand {
+    flex: 1 1 100%;
+    padding-right: 0;
+  }
+  .hc .seat__name {
+    max-width: 4.6em;
+  }
+}

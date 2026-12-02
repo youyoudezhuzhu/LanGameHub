@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Avatar, Seat } from '../../components/Seat';
 import { Button, Sheet, toast } from '../../components/ui';
 import type { GameController } from '../../lib/controller';
-import { useSeatScale } from '../../lib/media';
+import { usePortrait, useSeatScale } from '../../lib/media';
 import { playSound } from '../../lib/sound';
 import { useCompact, useTurnCue } from '../shared/trick';
 import { COLOR_HEX, COLOR_LABEL, CardView, cardName } from './cards';
@@ -123,6 +123,11 @@ export default function OneCardBoard({ ctl }: { ctl: Ctl }) {
   const k = others.length;
   // 人多时座位改成「头像 + 牌」横排，避免上下相邻的座位叠在一起
   const crowded = k >= 5 && !compact;
+  // 竖屏：椭圆横向半径收紧（43% 的左右座位会探出 390px 视口），纵向也略收
+  const portrait = usePortrait();
+  const rx = portrait ? (crowded ? 34 : 30) : 43;
+  const ry = portrait ? (crowded ? 26 : 30) : compact ? 36 : crowded ? 47 : 40;
+  const topBase = compact ? 84 : portrait ? 70 : 72;
   const angleOf = (i: number) =>
     (k === 1 ? 270 : k === 2 ? 215 + i * 110 : 180 + (i * 180) / (k - 1)) * (Math.PI / 180);
 
@@ -350,8 +355,8 @@ export default function OneCardBoard({ ctl }: { ctl: Ctl }) {
               key={s}
               className={`oc-opp ${crowded ? 'is-row' : ''} ${v.turn === s ? 'is-turn' : ''} ${s === next && v.phase === 'play' ? 'is-next' : ''}`}
               style={{
-                left: `${50 + 43 * cos}%`,
-                top: `${(compact ? 84 : 72) + (compact ? 36 : crowded ? 47 : 40) * sin}%`,
+                left: `${50 + rx * cos}%`,
+                top: `${topBase + ry * sin}%`,
               }}
             >
               <Seat
@@ -602,22 +607,38 @@ function Hand({
   const [ref, width] = useWidth();
   const cw = useCssPx('var(--ocw)', width);
   const count = cards.length;
-  const maxStep = cw * 0.74;
-  const minStep = cw * 0.3;
-  const step = count > 1 ? Math.max(minStep, Math.min(maxStep, (width - cw) / (count - 1))) : 0;
-  const total = step * Math.max(0, count - 1) + cw;
-  const x0 = Math.max(0, (width - total) / 2);
+  // 单行放不下（UNO 后期罚牌到 12~20 张很常见）就换成多行，牌永远都在容器内、
+  // 每张都露出一角可以点。行距按整张牌高错开，视觉上像叠起来的几排。
+  const perRow = Math.max(1, Math.floor((width - cw) / (cw * 0.34)) + 1);
+  const rows = Math.max(1, Math.ceil(count / perRow));
+  const per = Math.ceil(count / rows);
+  const rowStep = cw * 1.72;
   return (
-    <div ref={ref} className={`oc-hand ${active ? 'is-active' : ''}`}>
-      {cards.map((c, i) => {
+    <div
+      ref={ref}
+      className={`oc-hand ${active ? 'is-active' : ''}`}
+      style={rows > 1 ? { height: rowStep * rows } : undefined}
+    >
+      {cards.map((c, idx) => {
         const can = active && playable.has(c.id);
+        const row = Math.floor(idx / per);
+        const i = idx - row * per;
+        const rowN = Math.min(per, count - row * per);
+        const step = rowN > 1 ? Math.min(cw * 0.74, (width - cw) / (rowN - 1)) : 0;
+        const total = step * (rowN - 1) + cw;
+        const x0 = Math.max(0, (width - total) / 2);
         return (
           <CardView
             key={`${dealKey}-${c.id}`}
             card={c}
             w="var(--ocw)"
             className={`oc-hand__card ${can ? 'is-playable' : active ? 'is-dim' : ''} ${drawn === c.id ? 'is-drawn' : ''}`}
-            style={{ left: x0 + i * step, zIndex: i, animationDelay: `${Math.min(i * 40, 400)}ms` }}
+            style={{
+              left: x0 + i * step,
+              bottom: (rows - 1 - row) * rowStep,
+              zIndex: idx,
+              animationDelay: `${Math.min(idx * 40, 400)}ms`,
+            }}
             onClick={can ? () => onPlay(c) : undefined}
             attrs={{ 'data-cid': c.id }}
           />

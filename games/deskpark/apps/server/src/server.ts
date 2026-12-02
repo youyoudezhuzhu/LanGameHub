@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { handleAiProxy, isAiProxyPath } from './aiProxy';
 import { clientIp } from './net';
-import { allowedHost, isAdmin, localPeer, sameOrigin } from './lan';
+import { allowedHost, isAdmin, lanAddress, localPeer, sameOrigin } from './lan';
 import type { ServerConfig } from './rooms';
 import { DEFAULT_CONFIG, Hub } from './rooms';
 import { loadSaltline } from './saltline';
@@ -176,7 +176,8 @@ export function startServer(opts: StartOptions) {
     if (req.url === '/healthz' || req.url === '/api/status') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       const modules = req.url === '/api/status' ? { pvz, saltline: saltline ? { revision: saltline.revision } : undefined } : {};
-      res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, ...counts(), ...modules }));
+      const lan = req.url === '/api/status' ? { lan: lanAddress() } : {};
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, ...counts(), ...lan, ...modules }));
       return;
     }
     if (req.url === '/api/saltline/rooms') {

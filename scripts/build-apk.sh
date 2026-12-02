@@ -45,15 +45,20 @@ if [[ -n "${HUB_ECJ_JAR:-}" ]]; then
 else
   javac --release 8 -encoding UTF-8 -classpath "$android:$zxing" -d "$work/classes" "@$work/sources"
 fi
-find "$work/classes" -name '*.class' -type f -print0 | \
-  xargs -0 "$tools/d8" --debug --min-api 26 --lib "$android" --output "$work/dex" "$zxing"
+find "$work/classes" -name '*.class' -type f -print > "$work/classes.list"
+(cd "$work/classes" && zip -q -r ../classes.jar .)
+# 一次 d8 调用打包全部类：如果用 xargs 分批调，每批都会往同一目录写 classes.dex，
+# 后批覆盖前批会静默丢类、装上之后运行时才炸 NoClassDefFoundError
+"$tools/d8" --debug --min-api 26 --lib "$android" --output "$work/dex" "$work/classes.jar" "$zxing"
 cp -R "$build/generated/hub-jni/." "$work/lib/"
 cp "$work/dex/"*.dex "$work/"
 (cd "$work" && zip -q -r unsigned.apk lib ./*.dex)
 "$tools/zipalign" -P 16 -f 4 "$work/unsigned.apk" "$work/aligned.apk"
 # 固定签名：默认用仓库里的 android/keystore/langamehub.jks，保证每次编译签名一致，
 # 新版本可以直接覆盖安装旧版本，不用卸载。详见 android/keystore/README.md。
-key=${HUB_KEYSTORE:-${HUB_DEBUG_KEYSTORE:-"$project/android/keystore/langamehub.jks"}}
+# 注意：旧工作流的 HUB_DEBUG_KEYSTORE 变量不再生效（它会静默换掉仓库密钥，
+# 导致覆盖安装失败且无任何提示）。
+key=${HUB_KEYSTORE:-"$project/android/keystore/langamehub.jks"}
 key_alias=${HUB_KEY_ALIAS:-androiddebugkey}
 key_storepass=${HUB_KEYSTORE_PASSWORD:-android}
 key_pass=${HUB_KEY_PASSWORD:-android}

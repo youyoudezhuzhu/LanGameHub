@@ -221,4 +221,22 @@
     align-self: flex-start;
     padding-left: 4px;
   }
+  /* 竖屏中列很窄，左右两家的出牌行同高会互相叠住：上下错开 */
+  .gd__zone.is-left {
+    top: 24%;
+  }
+  .gd__zone.is-right {
+    top: 50%;
+  }
+  /* 对家是全身立绘时，顶部出牌区下探到 156px，左右行再往下让 */
+  .gd__center:has(.gd__top .seat--figure) .gd__zone.is-left {
+    top: 46%;
+  }
+  .gd__center:has(.gd__top .seat--figure) .gd__zone.is-right {
+    top: 68%;
+  }
+  /* 70px 侧栏装不下 9em（135px）的昵称胶囊，限宽截断 */
+  .gd .seat__name {
+    max-width: 4.6em;
+  }
 }

@@ -1,0 +1,20 @@
+# 仓库统一用 LF，Windows 检出（core.autocrlf=true）不再导致全量 prettier 报红
+* text=auto eol=lf
+
+# 二进制文件不做任何转换
+*.jks binary
+*.jar binary
+*.apk binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.wasm binary
+*.data binary
+*.exe binary

@@ -543,3 +543,46 @@
     padding-bottom: 60px;
   }
 }
+
+/* ---------------- 竖屏手机 ----------------
+ * 「我」的座位与手牌改为上下堆叠，手牌独占整行宽度；
+ * 对手座位竖排（头像上、牌扇下），弧线半径由 TSX 收紧。
+ * 手牌多时 Hand 组件按容器宽度自动换行，不再溢出。
+ */
+@media (orientation: portrait) {
+  .oc {
+    padding: 2px 8px 8px;
+  }
+  .oc__arena {
+    margin: 0 2px;
+  }
+  .oc__table {
+    inset: 20% 4% 4%;
+  }
+  .oc__center {
+    top: 58%;
+  }
+  .oc__dock {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .oc__me {
+    padding-bottom: 0;
+  }
+  .oc__hand {
+    flex: 1 1 100%;
+    padding-right: 0;
+  }
+  /* 竖屏人多时的横排座位改成竖排，避免左右探出屏幕 */
+  .oc-opp.is-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .oc .seat__name {
+    max-width: 4.6em;
+  }
+  .oc-log {
+    max-width: 80%;
+  }
+}

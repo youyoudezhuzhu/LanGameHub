@@ -5,7 +5,8 @@ import { BIG_JOKER, SMALL_JOKER } from '../../core/cards';
  * 掼蛋牌型识别（含"逢人配"）。
  *
  * 大小：2 < 3 < … < K < A < 级牌 < 小王 < 大王；红桃级牌为万能牌，可替代除大小王外的任意牌。
- * 顺子 / 三连对 / 钢板 / 同花顺 中，级牌回到自然位置，A 可作 1 或 14。
+ * 顺子 / 同花顺 中，级牌回到自然位置，A 可作 1 或 14；
+ * 三连对 / 钢板不许 A 作 1（最低 223344 / 222333，2026-12-02 裁决，对齐基准仓库）。
  */
 
 export type GdKind =
@@ -194,13 +195,14 @@ export function classify(cards: readonly Card[], level: number): GdPattern[] {
       }
     }
     if (n === 6) {
-      for (let top = 14; top >= 3; top--) {
+      // A 作 1 仅限顺子：三连对从 223344（top=4）起、钢板从 222333（top=3）起，窗口不含 1
+      for (let top = 14; top >= 4; top--) {
         if (fitsChain(plain, w, top, 3, 2)) {
           push('tube', top);
           break;
         }
       }
-      for (let top = 14; top >= 2; top--) {
+      for (let top = 14; top >= 3; top--) {
         if (fitsChain(plain, w, top, 2, 3)) {
           push('plate', top);
           break;

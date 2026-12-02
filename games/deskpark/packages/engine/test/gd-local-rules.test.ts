@@ -6,7 +6,7 @@ import { createDeck, gd } from '../src';
  * 掼蛋规则对照：本地玩法以 youyoudezhuzhu/guandan-android-server 为准。
  * 那个仓库在原版 Guandan-Webgame 基础上做过几处规则修正，这里逐条锁住。
  */
-const { classify, gdBeats, gdValue, isWild } = gd;
+const { canReturn, classify, gdBeats, gdMatchWon, gdValue, isWild } = gd;
 
 let nextId = 100;
 const C = (rank: number, suit: Suit = 'S'): Card => ({ id: nextId++, suit, rank });
@@ -85,17 +85,16 @@ describe('掼蛋 · 本地玩法规则', () => {
   });
 
   it('还贡：10 或以下的非王、非红桃级牌（万能牌不能还）', () => {
-    // 与本地仓库 pickRepay 一致：
-    //   !joker && !(♥ 且 rank === level) && naturalValue(rank) <= 10
+    // 与本地仓库 pickRepay 一致；直接引用引擎的 canReturn，
+    // 不在测试里重抄公式——重抄的断言在实现被改坏时照样通过
     const L = 7;
-    const canReturn = (c: Card) => c.suit !== 'J' && c.rank <= 10 && !isWild(c, L);
 
-    expect(canReturn(C(9))).toBe(true); // 普通小牌
-    expect(canReturn(C(10, 'D'))).toBe(true); // 10 也算
-    expect(canReturn(C(14))).toBe(false); // A 不行
-    expect(canReturn(C(16, 'J'))).toBe(false); // 王不行
-    expect(canReturn(C(7, 'H'))).toBe(false); // 红桃级牌（万能牌）不行
-    expect(canReturn(C(7, 'S'))).toBe(true); // 级牌的非红桃花色可以
+    expect(canReturn(C(9), L)).toBe(true); // 普通小牌
+    expect(canReturn(C(10, 'D'), L)).toBe(true); // 10 也算
+    expect(canReturn(C(14), L)).toBe(false); // A 不行
+    expect(canReturn(C(16, 'J'), L)).toBe(false); // 王不行
+    expect(canReturn(C(7, 'H'), L)).toBe(false); // 红桃级牌（万能牌）不行
+    expect(canReturn(C(7, 'S'), L)).toBe(true); // 级牌的非红桃花色可以
   });
 
   it('升级：队友二游升 3 级、三游升 2 级、末游升 1 级', () => {
@@ -103,5 +102,30 @@ describe('掼蛋 · 本地玩法规则', () => {
     expect(up(1)).toBe(3);
     expect(up(2)).toBe(2);
     expect(up(3)).toBe(1);
+  });
+
+  it('2026-12-02 裁决：A 作 1 仅限顺子', () => {
+    const L = 9;
+    // 三连对最低 223344、钢板最低 222333；AA2233 / AAA222 不再合法
+    expect(kinds([C(14), C(14, 'H'), C(2), C(2, 'H'), C(3), C(3, 'H')], L)).toEqual([]);
+    expect(kinds([C(14), C(14, 'H'), C(14, 'C'), C(2), C(2, 'H'), C(2, 'C')], L)).toEqual([]);
+    // 顺子 A2345 仍然合法
+    expect(kinds([C(14), C(2, 'H'), C(3, 'C'), C(4), C(5)], L)).toContain('straight');
+  });
+
+  it('2026-12-02 裁决：一对同色王 + 三张算三带二（基准禁止，保留合集行为）', () => {
+    const L = 5;
+    expect(kinds([C(16, 'J'), C(16, 'J'), C(8), C(8, 'H'), C(8, 'C')], L)).toContain('fullhouse');
+    expect(kinds([C(17, 'J'), C(17, 'J'), C(8), C(8, 'H'), C(8, 'C')], L)).toContain('fullhouse');
+    // 混色王不行
+    expect(kinds([C(16, 'J'), C(17, 'J'), C(8), C(8, 'H'), C(8, 'C')], L)).toEqual([]);
+  });
+
+  it('2026-12-02 裁决：过 A 需队友二游/三游（基准任意取胜即完赛，保留合集行为）', () => {
+    expect(gdMatchWon(0, 0, [14, 2], 14, 3)).toBe(true); // 队友二游
+    expect(gdMatchWon(0, 0, [14, 2], 14, 2)).toBe(true); // 队友三游
+    expect(gdMatchWon(0, 0, [14, 2], 14, 1)).toBe(false); // 队友末游：升 1 级继续打
+    expect(gdMatchWon(0, 1, [14, 2], 14, 3)).toBe(false); // 对方取胜
+    expect(gdMatchWon(0, 0, [13, 2], 13, 3)).toBe(false); // 还没打到 A
   });
 });

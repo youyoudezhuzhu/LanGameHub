@@ -42,9 +42,10 @@ describe('掼蛋牌型识别', () => {
 
   it('三连对与钢板', () => {
     expect(kinds('S3 C3 D4 S4 H5 C5')).toEqual(['tube']);
-    expect(kinds('SA CA D2 S2 H3 C3', 9)).toEqual(['tube']);
+    // A 作 1 仅限顺子（2026-12-02 裁决）：AA2233 不是三连对、AAA222 不是钢板
+    expect(kinds('SA CA D2 S2 H3 C3', 9)).toEqual([]);
     expect(kinds('S7 C7 D7 S8 H8 C8')).toEqual(['plate']);
-    expect(kinds('SA CA DA S2 C2 D2', 9)).toEqual(['plate']);
+    expect(kinds('SA CA DA S2 C2 D2', 9)).toEqual([]);
   });
 
   it('同花顺', () => {

@@ -128,7 +128,7 @@ function tributeCard(hand: Card[], level: number): Card {
  * 万能牌排除这一点对齐本地打法（本地仓库 pickRepay 明确排除），
  * 否则打 2~10 的局里收贡方可以把万能牌还出去。
  */
-function canReturn(card: Card, level: number): boolean {
+export function canReturn(card: Card, level: number): boolean {
   return card.suit !== 'J' && card.rank <= 10 && !isWild(card, level);
 }
 
@@ -198,6 +198,18 @@ function startRound(state: GdState): void {
   state.rng = rng.state;
 }
 
+/** 打 A 完赛判定（2026-12-02 裁决，保留合集行为）：本队打 A、且队友拿到
+ * 二游/三游（up>=2）才算过 A 完赛；基准仓库为打 A 任意取胜即完赛。 */
+export function gdMatchWon(
+  levelTeam: number,
+  winTeam: number,
+  levels: readonly [number, number],
+  level: number,
+  up: number,
+): boolean {
+  return levelTeam === winTeam && levels[winTeam] === 14 && level === 14 && up >= 2;
+}
+
 function finishRound(state: GdState): void {
   const order = [...state.finished];
   for (let s = 0; s < N; s++) if (!order.includes(s)) order.push(s);
@@ -205,8 +217,7 @@ function finishRound(state: GdState): void {
   const partnerPos = order.indexOf(partnerOf(order[0]));
   const up = partnerPos === 1 ? 3 : partnerPos === 2 ? 2 : 1;
   const before: [number, number] = [...state.levels];
-  const matchWon =
-    state.levelTeam === winTeam && state.levels[winTeam] === 14 && state.level === 14 && up >= 2;
+  const matchWon = gdMatchWon(state.levelTeam, winTeam, before, state.level, up);
   if (!matchWon) state.levels[winTeam] = Math.min(14, state.levels[winTeam] + up);
   const result: GdRoundResult = {
     round: state.round,

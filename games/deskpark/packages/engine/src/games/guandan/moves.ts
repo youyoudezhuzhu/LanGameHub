@@ -60,8 +60,9 @@ function sameRank(
 const CHAIN_SPEC: Partial<Record<GdKind, { len: number; per: number; minTop: number }>> = {
   straight: { len: 5, per: 1, minTop: 5 },
   straightflush: { len: 5, per: 1, minTop: 5 },
-  tube: { len: 3, per: 2, minTop: 3 },
-  plate: { len: 2, per: 3, minTop: 2 },
+  // A 作 1 仅限顺子（2026-12-02 裁决）：三连对最低 223344、钢板最低 222333
+  tube: { len: 3, per: 2, minTop: 4 },
+  plate: { len: 2, per: 3, minTop: 3 },
 };
 
 function chainCandidates(
@@ -254,16 +255,16 @@ export function planHand(hand: readonly Card[], level: number): GdPlan {
       groups.push({ kind: 'bomb', cards: take(r, list.length), main: gdRankValue(r, level) });
     }
   }
-  // 钢板：两个连续的三张
-  for (let top = 14; top >= 2; top--) {
+  // 钢板：两个连续的三张（最低 222333——A 作 1 仅限顺子）
+  for (let top = 14; top >= 3; top--) {
     const lo = top - 1;
     if (count(lo) === 3 && count(top) === 3) {
       const cards = [...take(lo === 1 ? 14 : lo, 3), ...take(top, 3)];
       groups.push({ kind: 'plate', cards, main: top });
     }
   }
-  // 三连对
-  for (let top = 14; top >= 3; top--) {
+  // 三连对（最低 223344——A 作 1 仅限顺子）
+  for (let top = 14; top >= 4; top--) {
     if (count(top - 2) === 2 && count(top - 1) === 2 && count(top) === 2) {
       const cards = [top - 2, top - 1, top].flatMap((r) => take(r === 1 ? 14 : r, 2));
       groups.push({ kind: 'tube', cards, main: top });

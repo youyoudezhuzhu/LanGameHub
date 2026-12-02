@@ -398,7 +398,7 @@
  * 原来侧栏在右侧固定 240px，390px 竖屏时牌桌只剩约 112px，
  * 供应区（.gg__bank）直接被挤到屏幕左边外面。竖屏改成上下结构。
  */
-@media (orientation: portrait) and (max-width: 600px) {
+@media (orientation: portrait) and (max-width: 620px) {
   .gg {
     gap: 5px;
     padding: 2px 10px 8px;

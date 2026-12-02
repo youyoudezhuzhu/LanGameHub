@@ -7,7 +7,7 @@ import { Seat } from '../../components/Seat';
 import { Button, Sheet, toast } from '../../components/ui';
 import type { GameController } from '../../lib/controller';
 import { signed } from '../../lib/format';
-import { useSeatScale, usePortrait } from '../../lib/media';
+import { useSeatScale, usePhonePortrait } from '../../lib/media';
 import { playSound } from '../../lib/sound';
 import { useCompact, useTurnCue } from '../shared/trick';import { BOARD_ART, LifeTokens, SPELL_UI, Stone, Wizard } from './spells';
 import './spellstones.css';
@@ -110,7 +110,7 @@ export default function SpellBoard({ ctl }: { ctl: Ctl }) {
   const spectator = ctl.seat === null;
   const n = v.players.length;
   const compact = useCompact();
-  const portrait = usePortrait();
+  const portrait = usePhonePortrait();
   const scale = useSeatScale();
   const myTurn = !spectator && v.phase === 'play' && v.turn === me;
   useTurnCue(myTurn);
@@ -171,9 +171,10 @@ export default function SpellBoard({ ctl }: { ctl: Ctl }) {
   const [stripRef, stripBox] = useBox();
   const W = arena.w;
   const H = arena.h;
-  // 竖屏窄屏（手机竖抱）：左右两栏放不下木架，改用上方横带
-  const narrow = portrait && W > 0 && W <= 620;
-  const useStrip = narrow && W > 0;
+  // 竖屏窄屏（手机竖抱）：左右两栏放不下木架，改用上方横带。
+  // portrait 已含「宽 ≤ 620px」判断，这里只等 arena 测量完成。
+  const narrow = portrait && W > 0;
+  const useStrip = narrow;
   const stripH = useStrip ? stripBox.h + 10 : 0;
   const topH = useStrip ? 0 : slots.some((s) => s.side === 'top') ? topBox.h + 10 : 0;
   let bh = Math.max(0, H - topH - stripH);
@@ -463,7 +464,12 @@ export default function SpellBoard({ ctl }: { ctl: Ctl }) {
             const pos: CSSProperties =
               slot.side === 'top'
                 ? { left: '50%', top: 0 }
-                : { left: slot.side === 'left' ? colW / 2 : W - colW / 2, top: slot.y * H };
+                : {
+                    left: slot.side === 'left' ? colW / 2 : W - colW / 2,
+                    top: slot.y * H,
+                    /* 侧栏座位最宽占一整列：5 石木架塞不下就在列内换行，不往图版或屏外挤 */
+                    maxWidth: Math.max(150, colW + 24),
+                  };
             return (
               <div
                 key={s}

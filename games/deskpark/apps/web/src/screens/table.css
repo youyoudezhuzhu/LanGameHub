@@ -272,6 +272,15 @@
   color: var(--felt-accent);
 }
 
+/* 信息条 chip 基本都是展示性的：不拦截底下真正可点的元素（座位按钮、操作区）。
+   需要交互的 chip（如川麻的教练开关）自己恢复接收事件。 */
+.top-info {
+  pointer-events: none;
+}
+.top-info :is(button, a, input, select, textarea, [role='button']) {
+  pointer-events: auto;
+}
+
 .action-bar {
   display: flex;
   justify-content: center;
@@ -442,26 +451,10 @@
   }
 }
 
-/* 竖屏手机提示 */
-.rotate-tip {
-  display: none;
-}
-@media (orientation: portrait) and (max-width: 600px) {
+/* 竖屏手机 */
+@media (orientation: portrait) and (max-width: 620px) {
   :root {
     --cw: clamp(40px, 14.5vw, 64px);
-  }
-  .rotate-tip {
-    display: flex;
-    position: absolute;
-    z-index: 5;
-    left: 50%;
-    top: 6px;
-    translate: -50% 0;
-    font-size: 11px;
-    color: var(--felt-ink-3);
-    gap: 4px;
-    align-items: center;
-    white-space: nowrap;
   }
 }
 
@@ -476,8 +469,6 @@
     height: 52px;
     align-items: center;
     flex-wrap: nowrap;
-    /* 信息条全是展示性的 chip，即使和顶栏按钮重叠也不能拦截点击 */
-    pointer-events: none;
   }
   .top-info .chip {
     height: 24px;

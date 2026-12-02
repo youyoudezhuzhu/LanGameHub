@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Avatar, Seat } from '../../components/Seat';
 import { Button, Sheet, toast } from '../../components/ui';
 import type { GameController } from '../../lib/controller';
-import { usePortrait, useSeatScale } from '../../lib/media';
+import { usePhonePortrait, useSeatScale } from '../../lib/media';
 import { playSound } from '../../lib/sound';
 import { useCompact, useTurnCue } from '../shared/trick';
 import { COLOR_HEX, COLOR_LABEL, CardView, cardName } from './cards';
@@ -124,7 +124,7 @@ export default function OneCardBoard({ ctl }: { ctl: Ctl }) {
   // 人多时座位改成「头像 + 牌」横排，避免上下相邻的座位叠在一起
   const crowded = k >= 5 && !compact;
   // 竖屏：椭圆横向半径收紧（43% 的左右座位会探出 390px 视口），纵向也略收
-  const portrait = usePortrait();
+  const portrait = usePhonePortrait();
   const rx = portrait ? (crowded ? 34 : 30) : 43;
   const ry = portrait ? (crowded ? 26 : 30) : compact ? 36 : crowded ? 47 : 40;
   const topBase = compact ? 84 : portrait ? 70 : 72;

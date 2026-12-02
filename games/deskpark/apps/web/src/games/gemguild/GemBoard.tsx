@@ -9,12 +9,11 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { Avatar, Seat } from '../../components/Seat';
 import { Button, Sheet, toast } from '../../components/ui';
 import type { GameController } from '../../lib/controller';
-import { useSeatScale } from '../../lib/media';
+import { usePhonePortrait, useSeatScale } from '../../lib/media';
 import { playSound } from '../../lib/sound';
 import { useCompact, useTurnCue } from '../shared/trick';
 import { BonusChip, GEMS, GEM_LABEL, GemCard, GemCardBack, GemToken, NobleTile } from './art';
@@ -59,22 +58,8 @@ function useStableSize(target: number): number {
 }
 
 /**
- * 竖屏手机：侧栏移到牌桌下方（与 gemguild.css 的竖屏断点保持一致）。
- * 注：没有用 lib/media 的 useViewport —— 它的 getSnapshot 每次都返回新对象，
- * 放进 useSyncExternalStore 会一直重渲染。这里直接订阅同一条 media query。
+ * 竖屏手机：侧栏移到牌桌下方（断点与 gemguild.css 的竖屏块保持一致）。
  */
-const NARROW_QUERY = '(orientation: portrait) and (max-width: 600px)';
-function useNarrow(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(NARROW_QUERY);
-      m.addEventListener('change', cb);
-      return () => m.removeEventListener('change', cb);
-    },
-    () => window.matchMedia(NARROW_QUERY).matches,
-    () => false,
-  );
-}
 
 /** 持有的宝石与折扣：每种颜色一列（折扣牌在上，宝石在下） */
 function Holdings({ p, size }: { p: gg.GgPlayerView; size: string }) {
@@ -127,7 +112,7 @@ export default function GemBoard({ ctl }: { ctl: Ctl }) {
   };
 
   // 竖屏手机：侧栏在牌桌下方（与 gemguild.css 的竖屏断点保持一致）
-  const narrow = useNarrow();
+  const narrow = usePhonePortrait();
 
   // ---- 尺寸：按可用空间算牌宽 ----
   const [tableRef, box] = useBox();

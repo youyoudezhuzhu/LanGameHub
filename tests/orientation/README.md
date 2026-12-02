@@ -30,7 +30,7 @@ LAN_HUB=1 HOST=0.0.0.0 PORT=8787 STATIC_DIR="$PWD/apps/web/dist" node apps/serve
 
 | 脚本 | 作用 |
 | --- | --- |
-| `orientation-audit.mjs` | 12 款玩法 × 多档视口，检查越界 + 旋转后重排 |
+| `orientation-audit.mjs` | 12 款玩法（+装了的 Saltline）× 多档视口，检查越界 + 遮挡 + 旋转后重排 |
 | `lobby-audit.mjs` | 大厅与设置面板，9 档视口 |
 | `full-regression.mjs` | 上面两个一起跑，一次出总结论 |
 | `verify-move2.mjs` | 竖屏下真的能选中棋子并落子 |
@@ -50,7 +50,7 @@ ROTATE=0                            # 跳过旋转用例
 
 ## 判定规则
 
-元素的包围盒超出视口 1px 以上就算越界，以下情况豁免：
+**越界**：元素的包围盒超出视口 1px 以上就算越界，以下情况豁免：
 
 - 元素被 `overflow: auto/scroll` 的祖先接管（设计上可滚动）；
 - 元素被**明显小于视口**的 `overflow: hidden` 容器裁掉（卡片里的装饰插画）；
@@ -58,6 +58,12 @@ ROTATE=0                            # 跳过旋转用例
 
 铺满视口的 `overflow: hidden` 容器（`.table` 就是 `inset: 0`）**不豁免**，
 所以玩法里被屏幕边缘切掉的内容依然会被报出来。
+
+**遮挡**：可交互元素（按钮 / 链接 / 输入框）和带 chip 类的注额、信息条之间，
+按「可见区域」（∩ 所有裁切祖先）算矩形交叠超过 6×6px 报错。
+牌扇里的牌互相叠是刻意的（同一 hand/fan 容器内的牌跳过）；
+弹层（sheet/dialog）盖住底层是正常交互，弹层内的元素只和同弹层内的比；
+`pointer-events: none` 的元素不参与（点击可以穿过去）。
 
 ## 为什么有旋转用例
 

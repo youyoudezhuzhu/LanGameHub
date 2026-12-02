@@ -745,6 +745,11 @@
     top: -52px;
     left: 50%;
   }
+  /* 矮屏顶栏两侧是标题和图标按钮，信息条只留可交互的导师开关，
+     盘数/底分/筹码这些展示性 chip 收进结算页，避免撞上两侧 */
+  .sc-info > .chip:not(.sc-coach-chip) {
+    display: none;
+  }
   .sc-wind {
     font-size: 10px;
     padding: 0 4px;
@@ -786,7 +791,7 @@
     font-size: 11.5px;
   }
 }
-@media (orientation: portrait) and (max-width: 600px) {
+@media (orientation: portrait) and (max-width: 620px) {
   .sc {
     grid-template-columns: 56px minmax(0, 1fr) 56px;
     padding: 18px 6px 6px;
@@ -862,5 +867,13 @@
   }
   .sc-area.is-top {
     margin-top: 6px;
+  }
+}
+
+/* 平板竖屏（比手机宽，进不了上面的竖排块）：信息条还是悬浮的，
+   顶部座位要再往下让一截，别顶进信息条的 chip 行 */
+@media (orientation: portrait) and (min-width: 621px) and (min-height: 501px) {
+  .sc-area.is-top {
+    margin-top: 34px;
   }
 }

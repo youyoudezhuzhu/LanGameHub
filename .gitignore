@@ -11,4 +11,8 @@ local.properties
 .shots/
 tests/orientation/node_modules/
 tests/orientation/package-lock.json
+tests/orientation/.last-regression.log
+tests/orientation/.shots-p2/
 .pw-browsers/
+# Saltline staging 产物（scripts/stage-saltline.mjs 写入，见 docs/Saltline-P1.md）
+games/deskpark/apps/web/saltline-relay.cjs

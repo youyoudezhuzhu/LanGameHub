@@ -8,7 +8,7 @@ import { getGameUI } from '../games';
 import { useOnlineController } from '../lib/controller';
 import { online, useOnline } from '../lib/online';
 import { copyText } from '../lib/platform';
-import { inviteText, navigate } from '../lib/router';
+import { inviteShareable, inviteText, navigate } from '../lib/router';
 import { profile } from '../lib/store';
 import { OptionsForm, PlayerCountField } from './SetupSheet';
 import { TableShell } from './TableShell';
@@ -105,7 +105,13 @@ function WaitingRoom() {
     const ok = await copyText(text);
     if (ok) {
       setCopied(what);
-      toast(what === 'code' ? `已复制房间号 ${room.code}` : '已复制邀请，发给好友就能加入');
+      toast(
+        what === 'code'
+          ? `已复制房间号 ${room.code}`
+          : inviteShareable()
+            ? '已复制邀请，同一 Wi-Fi 的好友点开链接就能加入'
+            : '已复制邀请链接。只有本机能打开，其他设备请用房间号加入',
+      );
       setTimeout(() => setCopied(null), 1600);
     } else {
       setManual({ what, text });

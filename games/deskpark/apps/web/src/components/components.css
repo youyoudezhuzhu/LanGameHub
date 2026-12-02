@@ -545,8 +545,8 @@
   position: absolute;
   z-index: 6;
   top: -12px;
-  left: 50%;
-  translate: -50% 0;
+  /* 贴胶囊右上角：居中会顶进顶部居中的信息条（历史遮挡），右上角让开 */
+  right: -4px;
   width: 22px;
   height: 22px;
   border-radius: 50%;

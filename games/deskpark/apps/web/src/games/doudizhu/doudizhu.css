@@ -156,7 +156,7 @@
     padding: 2px 0 4px;
   }
 }
-@media (orientation: portrait) and (max-width: 600px) {
+@media (orientation: portrait) and (max-width: 620px) {
   .ddz {
     grid-template-columns: 76px minmax(0, 1fr) 76px;
     padding: 18px 8px 8px;

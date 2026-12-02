@@ -7,7 +7,7 @@ import { Button, Sheet, toast } from '../../components/ui';
 import type { GameController } from '../../lib/controller';
 import { useFigureLookup } from '../../lib/characters';
 import { formatChips, signed } from '../../lib/format';
-import { usePortrait } from '../../lib/media';
+import { usePhonePortrait } from '../../lib/media';
 import { playSound } from '../../lib/sound';
 import { useCompact, useTurnCue } from '../shared/trick';
 import './texas.css';
@@ -66,7 +66,7 @@ export default function TexasBoard({ ctl }: { ctl: Ctl }) {
   const myTurn = !spectator && !!v.me;
   const [raiseOpen, setRaiseOpen] = useState(false);
   const compact = useCompact();
-  const portrait = usePortrait();
+  const portrait = usePhonePortrait();
   const [rootRef, width] = useWidth<HTMLDivElement>();
   // 竖屏窄屏：椭圆排布会把两侧座位甩出视口，改成贴左右边的竖排紧凑座位
   const narrow = portrait && width > 0 && width <= 620;
@@ -287,12 +287,16 @@ export default function TexasBoard({ ctl }: { ctl: Ctl }) {
                             anchor === 'mid' ? '50%' : `calc(${x}% ${anchor === 'left' ? '+' : '-'} 34px)`,
                           top: `calc(${y}% + 42px)`,
                         }
-                      : compact && y !== y0
-                        ? // 矮屏上顶部座位已下移，筹码放到座位左侧，避免压住底池
-                          { left: `calc(${x}% - 104px)`, top: `calc(${y}% + 8px)` }
+                      : compact
+                        ? // 矮横屏：同样放座位正下方，水平钳在视口内——
+                          // 椭圆座位把筹码朝内伸会撞上中央底池或邻座的筹码
+                          {
+                            left: `clamp(8px, calc(${x}% - 40px), calc(100% - 88px))`,
+                            top: `calc(${y}% + 42px)`,
+                          }
                         : {
-                            left: `calc(${x}% - ${Math.cos(a) * (compact ? 112 : 140)}px)`,
-                            top: `calc(${y}% - ${Math.sin(a) * (compact ? 40 : 58) + (below ? -1 : 1) * (compact ? 14 : 10)}px)`,
+                            left: `calc(${x}% - ${Math.cos(a) * 140}px)`,
+                            top: `calc(${y}% - ${Math.sin(a) * 58 + (below ? -1 : 1) * 10}px)`,
                           }
                   }
                 >

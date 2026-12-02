@@ -549,7 +549,7 @@
  * 对手座位竖排（头像上、牌扇下），弧线半径由 TSX 收紧。
  * 手牌多时 Hand 组件按容器宽度自动换行，不再溢出。
  */
-@media (orientation: portrait) {
+@media (orientation: portrait) and (max-width: 620px) {
   .oc {
     padding: 2px 8px 8px;
   }

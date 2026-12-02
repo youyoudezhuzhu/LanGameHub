@@ -28,10 +28,12 @@ try {
   run('git', ['archive', '--format=tar', '-o', archive, revision, '--',
     'src', 'server/rooms.js', 'public', 'index.html', 'vite.config.js',
     'package.json', 'package-lock.json', '.npmrc', 'LICENSE', 'licenses'], source);
-  run('tar', ['-xf', archive, '-C', project], temporary);
+  // 用相对路径解包：Windows 的 tar 会把 "C:\..." 里的 C: 当远程主机名（Cannot connect to C:）
+  run('tar', ['-xf', 'upstream.tar', '-C', 'source'], temporary);
   const dependencies = join(source, 'node_modules');
   if (await stat(join(dependencies, 'vite/bin/vite.js')).catch(() => null)) {
-    await symlink(dependencies, join(project, 'node_modules'), 'dir');
+  // Windows 上目录符号链接要管理员/开发者模式，junction 不用
+  await symlink(dependencies, join(project, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   } else {
     run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], project);
   }
@@ -42,8 +44,9 @@ try {
   staging = await mkdtemp(join(dirname(runtime), '.hub-saltline-'));
   const web = join(staging, 'web');
   const relay = join(staging, 'saltline-relay.cjs');
-  const esbuild = join(root, 'games/deskpark/node_modules/.bin/esbuild');
-  run(esbuild, ['server/rooms.js', '--bundle', '--platform=node', '--target=node18', '--format=cjs',
+  // .bin/esbuild 是无扩展名的 shell 脚本，Windows 上 spawnSync 找不到；用 node 跑 JS 启动器
+  const esbuild = join(root, 'games/deskpark/node_modules/esbuild/bin/esbuild');
+  run(process.execPath, [esbuild, 'server/rooms.js', '--bundle', '--platform=node', '--target=node18', '--format=cjs',
     '--legal-comments=inline', `--outfile=${relay}`], project);
   await cp(join(project, 'dist'), web, { recursive: true });
   await cp(join(project, 'LICENSE'), join(web, 'LICENSE.txt'));

@@ -6,7 +6,7 @@ import { PlayingCard } from '../../components/PlayingCard';
 import { Avatar, Seat } from '../../components/Seat';
 import { Button, Sheet, toast } from '../../components/ui';
 import type { GameController } from '../../lib/controller';
-import { usePortrait } from '../../lib/media';
+import { usePhonePortrait } from '../../lib/media';
 import { useCompact, useSelection, useTurnCue } from '../shared/trick';
 import './highcard.css';
 
@@ -42,7 +42,7 @@ export default function HighcardBoard({ ctl }: { ctl: Ctl }) {
   // 圆桌座位：对手分布在左 → 上 → 右的半圈，自己在下方
   const compact = useCompact();
   // 竖屏：椭圆横向半径收紧（43% 会探出 390px 视口），座位和出牌位都略内收
-  const portrait = usePortrait();
+  const portrait = usePhonePortrait();
   const n = others.length;
   // 矮屏：出牌位排成一行，自己的在最右
   const slots = n + (spectator ? 0 : 1);

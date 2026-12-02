@@ -228,7 +228,7 @@
     bottom: 6px;
   }
 }
-@media (max-width: 560px) and (orientation: portrait) {
+@media (max-width: 620px) and (orientation: portrait) {
   .chat-drawer {
     top: auto;
     left: 0;

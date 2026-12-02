@@ -5,7 +5,8 @@ export async function patchSaltline(root) {
   function replace(source, anchor, content) {
     if (typeof anchor === 'string') {
       const first = source.indexOf(anchor);
-      if (first < 0 || source.indexOf(anchor, first + anchor.length) >= 0) {
+      if (first < 0) throw new Error('缺少源码锚点：' + anchor);
+      if (source.indexOf(anchor, first + anchor.length) >= 0) {
         throw new Error('源码锚点不唯一：' + anchor);
       }
       return source.slice(0, first) + content + source.slice(first + anchor.length);
@@ -15,7 +16,9 @@ export async function patchSaltline(root) {
   }
   async function edit(path, changes) {
     const file = join(root, path);
-    const source = await readFile(file, 'utf8');
+    // 本机 core.autocrlf=true 时 git archive 会产出 CRLF；统一成 LF，
+    // 字符串锚点末尾的 \n 和正则里的 \n 才能匹配（vite/esbuild 不在乎行尾）。
+    const source = (await readFile(file, 'utf8')).replace(/\r\n/g, '\n');
     await writeFile(file, changes.reduce((current, [anchor, content]) => replace(current, anchor, content), source));
   }
 

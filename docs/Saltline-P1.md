@@ -40,6 +40,19 @@ python -B tests/saltline_protocol.py http://192.168.1.2:8787
 python -B tests/saltline_browser.py http://192.168.1.2:8787
 ```
 
+### 装进本机开发服务器
+
+hub dev 服务器（`npm run dev` / 预览面板，`STATIC_DIR=apps/web/dist`）也带 Saltline 时，把运行目录直接指到 `apps/web`，再把产物挪进 dist：
+
+```bash
+node scripts/stage-saltline.mjs /path/to/saltline-upstream games/deskpark/apps/web
+mkdir -p games/deskpark/apps/web/dist/games
+mv games/deskpark/apps/web/web/games/saltline games/deskpark/apps/web/dist/games/saltline
+rm -rf games/deskpark/apps/web/web
+```
+
+中继会留在 `games/deskpark/apps/web/saltline-relay.cjs`（服务器从 `STATIC_DIR` 的上一级加载它），已在 `.gitignore` 里。重启 hub 服务器（模块在启动时加载），`/api/status` 出现 `saltline.revision` 即生效；之后 `tests/orientation/full-regression.mjs` 会自动连 Saltline 一起测横竖屏。
+
 ## 两台真实设备验收
 
 1. Android 主机安装含 Saltline 的测试包，点击「启动服务」。连入同一 Wi-Fi 或热点，在该网络与公网断开后刷新游戏页面。

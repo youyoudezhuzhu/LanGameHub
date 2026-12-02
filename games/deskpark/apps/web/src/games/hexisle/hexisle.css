@@ -620,7 +620,7 @@
  * 侧栏原来是右侧固定宽，390px 竖屏时会把地图挤到 120px 左右，
  * 所以竖屏改成「地图在上、玩家两列在下」，地图接近整宽。
  */
-@media (orientation: portrait) and (max-width: 600px) {
+@media (orientation: portrait) and (max-width: 620px) {
   .hi {
     gap: 5px;
     padding: 2px 10px 8px;

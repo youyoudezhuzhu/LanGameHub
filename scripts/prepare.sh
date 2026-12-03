@@ -9,7 +9,10 @@ ndk=${HUB_NDK_PATH:-"$sdk/ndk/28.2.13676358"}
 case "$(uname -s)" in
   Linux) toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64" ;;
   Darwin) toolchain="$ndk/toolchains/llvm/prebuilt/darwin-x86_64" ;;
-  *) echo 'Use a Linux or macOS build host.' >&2; exit 1 ;;
+  # Windows 的 NDK 也带 windows-x86_64 预编译工具链：无扩展名的 clang 是 bash 包装脚本，
+  # llvm-strip 会自动命中 llvm-strip.exe，在 Git Bash 里直接可用
+  MINGW*|MSYS*|CYGWIN*) toolchain="$ndk/toolchains/llvm/prebuilt/windows-x86_64" ;;
+  *) echo 'Use a Linux/macOS build host, or Git Bash on Windows.' >&2; exit 1 ;;
 esac
 mobile_version=18.20.4
 archive_hash=bd7321eaa1a7602fbe0bb87302df2d79d87835cf4363fbdd17c350dbb485c2af
